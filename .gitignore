@@ -1,0 +1,38 @@
+# Variables de entorno y secretos
+.env
+frontend/.env
+*.local
+
+# Entornos virtuales Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Registros de ejecución
+logs/
+*.log
+
+# Artefactos de Machine Learning entrenados
+machine_learning/artefactos/
+*.joblib
+
+# Binarios de pruebas C++
+test_alertas
+test_alertas.exe
+*.o
+
+# Frontend (Node / Astro)
+frontend/node_modules/
+frontend/dist/
+frontend/.astro/
+
+# Archivos del sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,11 @@
+# Dependencias de ejecución de ClimaPredict (backend y machine_learning)
+# Nota: Verificar y fijar con `pip freeze` tras instalar en un entorno limpio (.venv).
+Flask==3.1.2
+pyserial==3.5
+mysql-connector-python==9.3.0
+pandas==3.0.1
+numpy==2.4.3
+scikit-learn==1.8.0
+joblib==1.5.3
+python-dotenv==1.2.2
+tzdata==2025.3; sys_platform == "win32"
