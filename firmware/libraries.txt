@@ -1,0 +1,5 @@
+# Bibliotecas de ClimaPredict (Wire viene incluida en el núcleo de Arduino)
+DHT sensor library
+Adafruit Unified Sensor
+Adafruit BMP085 Library
+Adafruit BusIO
