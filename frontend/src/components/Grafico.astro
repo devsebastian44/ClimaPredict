@@ -1,0 +1,75 @@
+---
+interface Props {
+  id: string;
+  titulo: string;
+  subtitulo?: string;
+  colorPunto?: string;
+  etiquetaDerecha?: string;
+  idBadge?: string;
+  etiquetaTipo?: 'Medición real' | 'Real vs predicción';
+}
+
+const {
+  id,
+  titulo,
+  subtitulo = '',
+  colorPunto = 'bg-primary',
+  etiquetaDerecha = '',
+  idBadge = '',
+  etiquetaTipo = 'Medición real',
+} = Astro.props;
+---
+
+<section class="tarjeta-panel p-5 flex flex-col gap-3">
+  <div class="flex items-start justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class={`w-2.5 h-2.5 rounded-full shrink-0 ${colorPunto}`}></span>
+      <div class="min-w-0">
+        <h3 class="text-base font-semibold text-on-surface truncate">{titulo}</h3>
+        {subtitulo && <p class="text-[11px] text-muted mt-0.5 truncate">{subtitulo}</p>}
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      {etiquetaDerecha && (
+        <span class="dato-mono text-[11px] text-on-surface-variant hidden sm:inline">
+          {etiquetaDerecha}
+        </span>
+      )}
+      {idBadge ? (
+        <span
+          id={idBadge}
+          class:list={[
+            'dato-mono text-[11px] font-semibold px-2 py-0.5 rounded',
+            etiquetaTipo === 'Real vs predicción'
+              ? 'bg-primary/15 text-primary'
+              : 'bg-surface-container-high text-on-surface-variant',
+          ]}
+        >
+          —
+        </span>
+      ) : (
+        <span
+          class:list={[
+            'label-caps text-[10px] px-2 py-0.5 rounded-full border',
+            etiquetaTipo === 'Real vs predicción'
+              ? 'bg-primary/10 text-primary border-primary/30'
+              : 'bg-secondary/10 text-secondary border-secondary/30',
+          ]}
+        >
+          {etiquetaTipo}
+        </span>
+      )}
+    </div>
+  </div>
+
+  <div class="relative h-56 w-full">
+    <canvas id={id} aria-label={titulo}></canvas>
+    <div
+      id={`${id}-vacio`}
+      class="hidden absolute inset-0 flex items-center justify-center rounded-lg bg-surface-container-lowest/85 border border-white/[0.04] text-xs text-muted text-center px-4"
+    >
+      Sin datos disponibles en el intervalo seleccionado.
+    </div>
+  </div>
+</section>

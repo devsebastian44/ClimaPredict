@@ -1,0 +1,81 @@
+---
+// Panel "Última Trama Serial JSON & Espejo de Alertas Físicas" (sustituye al emulador OLED de Stitch
+// por los indicadores físicos reales de ClimaPredict: LEDs D4–D6, Buzzer D7 y Pulsador D8).
+---
+
+<section class="tarjeta-panel p-5 flex flex-col justify-between gap-4" aria-labelledby="titulo-trama-serial">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-secondary text-[20px]">terminal</span>
+      <h2 id="titulo-trama-serial" class="text-lg font-bold text-on-surface">
+        Última Trama Serial JSON
+      </h2>
+    </div>
+    <span
+      id="badge-alerta-general"
+      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant label-caps text-[10px]"
+    >
+      <span id="punto-alerta-general" class="w-2 h-2 rounded-full bg-slate-500"></span>
+      <span id="texto-alerta-general">SIN DATOS</span>
+    </span>
+  </div>
+
+  <!-- Consola JSON monospace -->
+  <div class="bg-surface-container-lowest border border-white/[0.06] p-3 rounded-lg flex flex-col gap-2">
+    <div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+      <span class="flex items-center gap-1.5 label-caps text-[10px]">
+        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+        <span id="terminal-puerto">SERIAL USB · 115200 BAUD</span>
+      </span>
+      <span id="terminal-hora" class="dato-mono text-[11px]">—</span>
+    </div>
+
+    <pre
+      id="terminal-json"
+      class="dato-mono text-[12px] leading-relaxed p-2.5 bg-surface-container rounded text-primary break-all whitespace-pre-wrap select-all m-0"
+    >Esperando medición válida desde la API REST…</pre>
+
+    <div class="flex flex-col gap-1 text-[11px] text-on-surface-variant pt-1">
+      <div class="flex items-center justify-between gap-2">
+        <span>Backend Flask (/api/v1):</span>
+        <span id="conn-backend-txt" class="dato-mono text-on-surface font-semibold">Comprobando…</span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span>Base de datos MySQL 8:</span>
+        <span id="conn-db-txt" class="dato-mono text-on-surface font-semibold">Comprobando…</span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span>En este estado de alerta desde:</span>
+        <span id="alerta-desde" class="dato-mono text-secondary">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Espejo físico real: 3 LEDs + Buzzer + Silencio (solo lectura) -->
+  <div class="bg-surface-container border border-white/[0.05] p-3 rounded-lg flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-[16px] text-on-surface-variant">lightbulb</span>
+      <span class="label-caps text-[10px] text-on-surface-variant">Hardware físico:</span>
+      <div class="flex items-center gap-2.5 ml-1">
+        <span class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+          <span id="led-verde" class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-600"></span>D4
+        </span>
+        <span class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+          <span id="led-amarillo" class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-600"></span>D5
+        </span>
+        <span class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+          <span id="led-rojo" class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-600"></span>D6
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 dato-mono text-[11px]">
+      <span class="px-2 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant">
+        Buzzer D7: <strong id="estado-buzzer" class="text-on-surface">—</strong>
+      </span>
+      <span class="px-2 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant">
+        Silencio D8: <strong id="estado-silencio" class="text-on-surface">—</strong>
+      </span>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,664 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base titulo="Monitoreo ambiental" paginaActiva="monitoreo" breadcrumb="Monitoreo ambiental">
+  <!-- Cabecera de comando y barra de diagnósticos inspirada en monitoreo_ambiental_ecosense_ai -->
+  <section class="tarjeta-panel p-5 flex flex-col gap-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center p-1 rounded bg-primary/10 text-primary">
+            <span class="material-symbols-outlined text-[18px]">nest_thermostat_gen_3</span>
+          </span>
+          <span class="label-caps text-[10px] text-primary">Hardware Layer • Arduino UNO R3</span>
+        </div>
+        <h1 class="text-2xl font-bold text-on-surface tracking-tight">
+          Monitoreo Ambiental en Tiempo Real
+        </h1>
+        <p class="text-sm text-muted max-w-3xl">
+          Diagnóstico detallado por módulo físico real: DHT22 (D2), BMP180 (I²C 0x77), Módulo LDR (A0) y actuadores de alerta (LEDs D4–D6, Buzzer D7, Pulsador D8).
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="btn-pausar-flujo"
+          type="button"
+          class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-bright border border-white/[0.08] text-on-surface text-xs font-medium transition-colors cursor-pointer"
+        >
+          <span id="icono-pausa" class="material-symbols-outlined text-[18px] text-tertiary">pause_circle</span>
+          <span id="texto-pausa">Pausar sondeo</span>
+        </button>
+
+        <button
+          id="btn-recargar-monitoreo"
+          type="button"
+          class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-fixed text-on-primary text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-[18px]">refresh</span>
+          <span>Actualizar ahora</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container border border-white/[0.05]">
+        <span class="label-caps text-[10px] text-on-surface-variant">Frecuencia</span>
+        <span class="dato-mono text-xs text-primary flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+          0.20 Hz (5000 ms)
+        </span>
+      </div>
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container border border-white/[0.05]">
+        <span class="label-caps text-[10px] text-on-surface-variant">Serial UART</span>
+        <span id="mon-uart-txt" class="dato-mono text-xs text-secondary">115200 bps • 8-N-1</span>
+      </div>
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container border border-white/[0.05]">
+        <span class="label-caps text-[10px] text-on-surface-variant">Descartados</span>
+        <span id="mon-descartados" class="dato-mono text-xs text-on-surface">—</span>
+      </div>
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container border border-white/[0.05]">
+        <span class="label-caps text-[10px] text-on-surface-variant">Cola MySQL</span>
+        <span id="mon-pendientes" class="dato-mono text-xs text-on-surface">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grid 2x2 de módulos físicos reales -->
+  <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+    <!-- 1. DHT22 -->
+    <article class="tarjeta-elevada p-5 flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-surface-container-high text-secondary">
+            <span class="material-symbols-outlined text-[24px]">thermostat</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-on-surface">DHT22</h2>
+              <span class="label-caps text-[10px] bg-secondary/10 text-secondary px-2 py-0.5 rounded-full">
+                DIGITAL • PIN D2
+              </span>
+            </div>
+            <p class="text-xs text-muted">Sensor de temperatura y humedad relativa</p>
+          </div>
+        </div>
+        <span id="mon-dht-estado" class="label-caps text-[10px] bg-surface-container-lowest text-on-surface-variant px-2.5 py-1 rounded-full">
+          ESPERANDO
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center bg-surface-container-low p-4 rounded-lg border border-white/[0.04]">
+        <div>
+          <span class="label-caps text-[10px] text-on-surface-variant">Temperatura</span>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span id="mon-dht-temp" class="dato-mono text-3xl font-bold text-on-surface">—</span>
+            <span class="text-lg text-secondary font-semibold">°C</span>
+          </div>
+          <span id="mon-dht-hora" class="dato-mono text-[11px] text-muted mt-1 block">Hora: —</span>
+        </div>
+
+        <!-- Gauge circular real SVG de humedad -->
+        <div class="flex flex-col items-center justify-center">
+          <div class="relative w-28 h-28 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#273647" stroke-width="8" />
+              <circle
+                id="mon-hum-gauge"
+                cx="50"
+                cy="50"
+                r="42"
+                fill="none"
+                stroke="#4be277"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="263.89"
+                stroke-dashoffset="263.89"
+                class="transition-all duration-500"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="mon-dht-hum" class="dato-mono text-lg font-bold text-on-surface">—</span>
+              <span class="label-caps text-[9px] text-on-surface-variant">% HR</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derivados estimados con fórmula psicrométrica Magnus (etiquetados como estimación) -->
+        <div class="flex flex-col gap-1.5">
+          <div class="bg-surface-container-high/60 px-2.5 py-2 rounded flex justify-between items-center text-xs">
+            <span class="text-muted">Punto de rocío*</span>
+            <span id="mon-rocio" class="dato-mono text-on-surface font-semibold">—</span>
+          </div>
+          <div class="bg-surface-container-high/60 px-2.5 py-2 rounded flex justify-between items-center text-xs">
+            <span class="text-muted">Vapor sat.*</span>
+            <span id="mon-vapor" class="dato-mono text-secondary font-semibold">—</span>
+          </div>
+          <span class="text-[10px] text-muted italic">*Estimado (fórmula Magnus)</span>
+        </div>
+      </div>
+
+      <div class="relative h-36 bg-surface-container-lowest rounded-lg p-2 border border-white/[0.04]">
+        <canvas id="graf-mon-dht" aria-label="Traza reciente DHT22"></canvas>
+      </div>
+
+      <div class="bg-surface-container-high/40 px-3 py-2 rounded-lg text-[11px] flex flex-wrap justify-between gap-2 text-muted">
+        <span>Rango válido: T −40..80 °C · H 0..100 % HR</span>
+        <span class="dato-mono text-on-surface-variant">Exactitud típica: ±0.5 °C / ±2 %</span>
+      </div>
+    </article>
+
+    <!-- 2. BMP180 -->
+    <article class="tarjeta-elevada p-5 flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-surface-container-high text-secondary-fixed">
+            <span class="material-symbols-outlined text-[24px]">compress</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-on-surface">BMP180</h2>
+              <span class="label-caps text-[10px] bg-secondary/10 text-secondary px-2 py-0.5 rounded-full">
+                I²C • 0x77
+              </span>
+            </div>
+            <p class="text-xs text-muted">Barómetro de presión atmosférica • SDA (A4) / SCL (A5)</p>
+          </div>
+        </div>
+        <span id="mon-bmp-estado" class="label-caps text-[10px] bg-surface-container-lowest text-on-surface-variant px-2.5 py-1 rounded-full">
+          ESPERANDO
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-surface-container-low p-4 rounded-lg border border-white/[0.04]">
+        <div>
+          <span class="label-caps text-[10px] text-on-surface-variant">Presión estación</span>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span id="mon-bmp-pres" class="dato-mono text-3xl font-bold text-on-surface">—</span>
+            <span class="text-sm text-secondary font-semibold">hPa</span>
+          </div>
+        </div>
+        <div>
+          <span class="label-caps text-[10px] text-on-surface-variant">Mín. reciente</span>
+          <p id="mon-bmp-min" class="dato-mono text-xl font-semibold text-on-surface mt-1.5">—</p>
+        </div>
+        <div>
+          <span class="label-caps text-[10px] text-on-surface-variant">Máx. reciente</span>
+          <p id="mon-bmp-max" class="dato-mono text-xl font-semibold text-on-surface mt-1.5">—</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between p-3 bg-surface-container-high/70 rounded-lg text-xs">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-secondary">info</span>
+          <span class="text-on-surface-variant">
+            Lectura a nivel de estación (sin reducción al nivel del mar). Verificar niveles P1 antes de energizar.
+          </span>
+        </div>
+      </div>
+
+      <div class="relative h-36 bg-surface-container-lowest rounded-lg p-2 border border-white/[0.04]">
+        <canvas id="graf-mon-bmp" aria-label="Traza reciente BMP180"></canvas>
+      </div>
+
+      <div class="bg-surface-container-high/40 px-3 py-2 rounded-lg text-[11px] flex flex-wrap justify-between gap-2 text-muted">
+        <span>Rango válido: 300..1100 hPa</span>
+        <span class="dato-mono text-on-surface-variant">Wire timeout: 25 ms</span>
+      </div>
+    </article>
+
+    <!-- 3. Módulo LDR -->
+    <article class="tarjeta-elevada p-5 flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-surface-container-high text-tertiary">
+            <span class="material-symbols-outlined text-[24px]">light_mode</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-on-surface">Módulo LDR</h2>
+              <span class="label-caps text-[10px] bg-tertiary/10 text-tertiary px-2 py-0.5 rounded-full">
+                ANALÓGICO • PIN A0
+              </span>
+            </div>
+            <p class="text-xs text-muted">Iluminación ambiental relativa (no lux calibrados)</p>
+          </div>
+        </div>
+        <span id="mon-ldr-estado" class="label-caps text-[10px] bg-surface-container-lowest text-on-surface-variant px-2.5 py-1 rounded-full">
+          ESPERANDO
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-surface-container-low p-4 rounded-lg border border-white/[0.04]">
+        <div>
+          <span class="label-caps text-[10px] text-on-surface-variant">ADC 10-bit</span>
+          <p class="dato-mono text-2xl font-bold text-on-surface mt-1">
+            <span id="mon-ldr-val">—</span>
+            <span class="text-xs font-normal text-muted">/ 1023</span>
+          </p>
+        </div>
+        <div>
+          <span class="label-caps text-[10px] text-on-surface-variant">Escala relativa</span>
+          <p id="mon-ldr-pct" class="dato-mono text-2xl font-bold text-tertiary mt-1">—</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1">
+          <span class="label-caps text-[10px] text-on-surface-variant">Calibración</span>
+          <p class="dato-mono text-xs text-on-surface-variant mt-2">Polaridad P4 (LDR_INVERTIDO)</p>
+        </div>
+      </div>
+
+      <!-- Barra de escala relativa 0-1023 -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="label-caps text-[10px] text-on-surface-variant">Nivel relativo (0–1023)</span>
+          <span id="mon-ldr-barra-txt" class="dato-mono text-tertiary">—</span>
+        </div>
+        <div class="w-full h-3 bg-surface-container-high rounded-full overflow-hidden">
+          <div
+            id="mon-ldr-barra"
+            class="h-full bg-gradient-to-r from-secondary via-primary to-tertiary transition-all duration-300"
+            style="width: 0%"
+          ></div>
+        </div>
+        <div class="flex justify-between dato-mono text-[10px] text-muted">
+          <span>0 (oscuridad)</span>
+          <span>512</span>
+          <span>1023 (alta luz)</span>
+        </div>
+      </div>
+
+      <div class="relative h-28 bg-surface-container-lowest rounded-lg p-2 border border-white/[0.04]">
+        <canvas id="graf-mon-ldr" aria-label="Traza reciente LDR"></canvas>
+      </div>
+    </article>
+
+    <!-- 4. Espejo físico real: LEDs D4–D6, Buzzer D7, Pulsador D8 -->
+    <article class="tarjeta-elevada p-5 flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-surface-container-high text-primary">
+            <span class="material-symbols-outlined text-[24px]">notifications_active</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-on-surface">Indicadores y Alertas Físicas</h2>
+              <span class="label-caps text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                SOLO LECTURA
+              </span>
+            </div>
+            <p class="text-xs text-muted">Espejo en vivo de LEDs (D4–D6), Buzzer (D7) y Pulsador (D8)</p>
+          </div>
+        </div>
+        <span id="mon-alerta-badge" class="label-caps text-[10px] bg-surface-container-lowest text-on-surface-variant px-2.5 py-1 rounded-full">
+          SIN DATOS
+        </span>
+      </div>
+
+      <div class="bg-surface-container-lowest border border-white/[0.06] rounded-xl p-4 flex flex-col gap-4">
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-surface-container rounded-lg p-3 border border-white/[0.05] flex flex-col items-center gap-2">
+            <span id="mon-led-verde" class="w-6 h-6 rounded-full bg-slate-800 border border-slate-600 transition-all"></span>
+            <span class="label-caps text-[10px] text-on-surface">Verde (D4)</span>
+            <span class="text-[11px] text-muted">Normal</span>
+          </div>
+          <div class="bg-surface-container rounded-lg p-3 border border-white/[0.05] flex flex-col items-center gap-2">
+            <span id="mon-led-amarillo" class="w-6 h-6 rounded-full bg-slate-800 border border-slate-600 transition-all"></span>
+            <span class="label-caps text-[10px] text-on-surface">Amarillo (D5)</span>
+            <span class="text-[11px] text-muted">Advertencia</span>
+          </div>
+          <div class="bg-surface-container rounded-lg p-3 border border-white/[0.05] flex flex-col items-center gap-2">
+            <span id="mon-led-rojo" class="w-6 h-6 rounded-full bg-slate-800 border border-slate-600 transition-all"></span>
+            <span class="label-caps text-[10px] text-on-surface">Rojo (D6)</span>
+            <span class="text-[11px] text-muted">Crítico</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="bg-surface-container rounded-lg p-3 border border-white/[0.05] flex items-center justify-between">
+            <span class="text-muted">Buzzer activo (D7)</span>
+            <span id="mon-buzzer-txt" class="dato-mono font-semibold text-on-surface">—</span>
+          </div>
+          <div class="bg-surface-container rounded-lg p-3 border border-white/[0.05] flex items-center justify-between">
+            <span class="text-muted">Silencio pulsador (D8)</span>
+            <span id="mon-silencio-txt" class="dato-mono font-semibold text-on-surface">—</span>
+          </div>
+        </div>
+
+        <div class="text-xs text-muted flex flex-wrap justify-between gap-2 pt-1 border-t border-white/[0.05]">
+          <span>Inicio de estado continuo:</span>
+          <span id="mon-alerta-desde" class="dato-mono text-secondary">—</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-high/40 px-3 py-2 rounded-lg text-[11px] text-muted">
+        El control de alertas permanece autónomo en Arduino UNO R3. El silenciamiento dura 60 s y no detiene el monitoreo ni apaga el LED rojo.
+      </div>
+    </article>
+  </section>
+
+  <!-- Bitácora de telemetría serial reciente -->
+  <section class="tarjeta-elevada p-5 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="p-1.5 rounded-lg bg-surface-container-high text-primary">
+          <span class="material-symbols-outlined text-[20px]">terminal</span>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-on-surface">Bitácora de Telemetría Serial Reciente</h2>
+          <p class="text-xs text-muted">Últimas mediciones reales recibidas por /api/v1/mediciones (resolución cruda)</p>
+        </div>
+      </div>
+
+      <button
+        id="btn-limpiar-bitacora"
+        type="button"
+        class="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface text-xs font-medium transition-colors cursor-pointer"
+      >
+        Limpiar vista
+      </button>
+    </div>
+
+    <div class="overflow-x-auto rounded-lg bg-surface-container-lowest border border-white/[0.05]">
+      <table class="w-full text-left dato-mono text-xs">
+        <thead class="bg-surface-container-high text-on-surface-variant label-caps text-[10px]">
+          <tr>
+            <th class="py-2.5 px-3">Hora recepción</th>
+            <th class="py-2.5 px-3">DHT22 (T/H)</th>
+            <th class="py-2.5 px-3">BMP180 (hPa)</th>
+            <th class="py-2.5 px-3">LDR (0–1023)</th>
+            <th class="py-2.5 px-3">Payload JSON reconstruido</th>
+            <th class="py-2.5 px-3 text-right">Alerta</th>
+          </tr>
+        </thead>
+        <tbody id="mon-tabla-body" class="divide-y divide-surface-container-high/40">
+          <tr>
+            <td colspan="6" class="py-6 text-center text-muted">Cargando lecturas recientes…</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import {
+    formatearFechaHoraLocal,
+    formatearHoraLocal,
+    obtenerEstadoAlerta,
+    obtenerEstadoSistema,
+    obtenerMedicionActual,
+    obtenerMediciones,
+  } from '../lib/api';
+  import { actualizarPuntosGrafico, crearGraficoSerie, type PuntoXY } from '../lib/graficos';
+  import { iniciarSondeo } from '../lib/sondeo';
+
+  let pausado = false;
+
+  const setText = (id: string, texto: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+  };
+
+  // Cálculo psicrométrico estándar Magnus-Tetens (explicitado como estimación en UI)
+  const calcularMagnus = (tempC: number, hr: number) => {
+    const a = 17.625;
+    const b = 243.04;
+    const alpha = Math.log(Math.max(0.01, hr) / 100) + (a * tempC) / (b + tempC);
+    const puntoRocio = (b * alpha) / (a - alpha);
+    const vaporSatKpa = 0.61094 * Math.exp((a * tempC) / (b + tempC));
+    return { puntoRocio, vaporSatKpa };
+  };
+
+  const grafDht = crearGraficoSerie(document.getElementById('graf-mon-dht') as HTMLCanvasElement, {
+    etiqueta: 'Temperatura',
+    unidad: '°C',
+    color: '#4be277',
+    puntos: [],
+    rellenar: true,
+  });
+  const grafBmp = crearGraficoSerie(document.getElementById('graf-mon-bmp') as HTMLCanvasElement, {
+    etiqueta: 'Presión atmosférica',
+    unidad: 'hPa',
+    color: '#7bd0ff',
+    puntos: [],
+    rellenar: true,
+  });
+  const grafLdr = crearGraficoSerie(document.getElementById('graf-mon-ldr') as HTMLCanvasElement, {
+    etiqueta: 'Iluminación relativa',
+    unidad: 'rel.',
+    color: '#ffba61',
+    puntos: [],
+    rellenar: true,
+  });
+
+  const tbody = document.getElementById('mon-tabla-body') as HTMLTableSectionElement;
+
+  const renderizarTabla = (filas: Awaited<ReturnType<typeof obtenerMediciones>>['datos']) => {
+    tbody.replaceChildren();
+    if (filas.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.className = 'py-6 text-center text-muted';
+      td.textContent = 'Sin mediciones crudas recientes.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    for (const r of filas) {
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-surface-container/60 transition-colors';
+
+      const td = (texto: string, clase = 'py-2 px-3 whitespace-nowrap text-on-surface-variant') => {
+        const el = document.createElement('td');
+        el.className = clase;
+        el.textContent = texto;
+        return el;
+      };
+
+      const json = JSON.stringify({
+        temperatura: r.temperatura,
+        humedad: r.humedad,
+        presion_hpa: r.presion_hpa,
+        iluminacion: r.iluminacion,
+        estado_alerta: r.estado_alerta,
+        buzzer_activo: r.buzzer_activo,
+        buzzer_silenciado: r.buzzer_silenciado,
+      });
+
+      tr.appendChild(td(formatearHoraLocal(r.recibida_en)));
+      tr.appendChild(
+        td(
+          `${r.temperatura === null ? 'null' : `${r.temperatura.toFixed(1)}°C`} / ${r.humedad === null ? 'null' : `${r.humedad.toFixed(1)}%`}`,
+          'py-2 px-3 whitespace-nowrap text-secondary',
+        ),
+      );
+      tr.appendChild(td(r.presion_hpa === null ? 'null' : `${r.presion_hpa.toFixed(1)} hPa`, 'py-2 px-3 whitespace-nowrap text-on-surface'));
+      tr.appendChild(td(r.iluminacion === null ? 'null' : String(r.iluminacion), 'py-2 px-3 whitespace-nowrap text-tertiary'));
+      tr.appendChild(td(json, 'py-2 px-3 text-[11px] text-on-surface-variant max-w-md truncate'));
+
+      const tdAlerta = document.createElement('td');
+      tdAlerta.className = 'py-2 px-3 text-right whitespace-nowrap';
+      const badge = document.createElement('span');
+      const colorBadge =
+        r.estado_alerta === 'critico'
+          ? 'text-critico bg-critico/10'
+          : r.estado_alerta === 'advertencia'
+            ? 'text-advertencia bg-advertencia/10'
+            : 'text-primary bg-primary/10';
+      badge.className = `label-caps text-[10px] px-2 py-0.5 rounded ${colorBadge}`;
+      badge.textContent = r.estado_alerta;
+      tdAlerta.appendChild(badge);
+      tr.appendChild(tdAlerta);
+
+      tbody.appendChild(tr);
+    }
+  };
+
+  const actualizarVista = async () => {
+    if (pausado) return;
+
+    try {
+      const sis = await obtenerEstadoSistema();
+      document.getElementById('aviso-backend')?.classList.add('hidden');
+      setText('mon-uart-txt', `${sis.serial.puerto ?? 'Sin puerto'} • 115200 bps`);
+      setText('mon-descartados', String(sis.mensajes_descartados));
+      setText('mon-pendientes', String(sis.pendientes_guardar));
+    } catch {
+      document.getElementById('aviso-backend')?.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      const m = await obtenerMedicionActual();
+      setText('mon-dht-temp', m.temperatura === null ? 'Sin lectura' : m.temperatura.toFixed(1));
+      setText('mon-dht-hum', m.humedad === null ? '—' : m.humedad.toFixed(1));
+      setText('mon-dht-hora', `Hora: ${formatearHoraLocal(m.recibida_en)}`);
+      const dhtOk = m.temperatura !== null && m.humedad !== null;
+      const dhtEstado = document.getElementById('mon-dht-estado');
+      if (dhtEstado) {
+        dhtEstado.textContent = dhtOk ? 'ONLINE' : 'PARCIAL / NULL';
+        dhtEstado.className = `label-caps text-[10px] px-2.5 py-1 rounded-full ${dhtOk ? 'bg-primary/10 text-primary' : 'bg-advertencia/10 text-advertencia'}`;
+      }
+
+      const gauge = document.getElementById('mon-hum-gauge');
+      if (gauge) {
+        const circunferencia = 263.89;
+        const offset = m.humedad === null ? circunferencia : circunferencia * (1 - Math.max(0, Math.min(100, m.humedad)) / 100);
+        gauge.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      }
+
+      if (m.temperatura !== null && m.humedad !== null && m.humedad > 0) {
+        const { puntoRocio, vaporSatKpa } = calcularMagnus(m.temperatura, m.humedad);
+        setText('mon-rocio', `${puntoRocio.toFixed(1)} °C`);
+        setText('mon-vapor', `${vaporSatKpa.toFixed(2)} kPa`);
+      } else {
+        setText('mon-rocio', '—');
+        setText('mon-vapor', '—');
+      }
+
+      // BMP180
+      setText('mon-bmp-pres', m.presion_hpa === null ? 'Sin lectura' : m.presion_hpa.toFixed(1));
+      const bmpEstado = document.getElementById('mon-bmp-estado');
+      if (bmpEstado) {
+        bmpEstado.textContent = m.presion_hpa !== null ? 'I²C OK' : 'SIN LECTURA';
+        bmpEstado.className = `label-caps text-[10px] px-2.5 py-1 rounded-full ${m.presion_hpa !== null ? 'bg-primary/10 text-primary' : 'bg-advertencia/10 text-advertencia'}`;
+      }
+
+      // LDR
+      setText('mon-ldr-val', m.iluminacion === null ? 'Sin lectura' : String(m.iluminacion));
+      const pct = m.iluminacion === null ? null : Math.round((m.iluminacion / 1023) * 100);
+      setText('mon-ldr-pct', pct === null ? '—' : `${pct}%`);
+      setText('mon-ldr-barra-txt', m.iluminacion === null ? 'Sin lectura' : `${m.iluminacion} / 1023 (${pct}%)`);
+      const barra = document.getElementById('mon-ldr-barra');
+      if (barra) barra.style.width = `${pct ?? 0}%`;
+      const ldrEstado = document.getElementById('mon-ldr-estado');
+      if (ldrEstado) {
+        ldrEstado.textContent = m.iluminacion !== null ? 'ADC ACTIVO' : 'SIN LECTURA';
+        ldrEstado.className = `label-caps text-[10px] px-2.5 py-1 rounded-full ${m.iluminacion !== null ? 'bg-primary/10 text-primary' : 'bg-advertencia/10 text-advertencia'}`;
+      }
+    } catch {
+      setText('mon-dht-temp', 'Sin datos');
+      setText('mon-bmp-pres', 'Sin datos');
+      setText('mon-ldr-val', 'Sin datos');
+    }
+
+    try {
+      const alerta = await obtenerEstadoAlerta();
+      const badge = document.getElementById('mon-alerta-badge');
+      if (badge) {
+        badge.textContent = alerta.estado_alerta.toUpperCase();
+        badge.className = `label-caps text-[10px] px-2.5 py-1 rounded-full ${
+          alerta.estado_alerta === 'critico'
+            ? 'bg-critico/15 text-critico'
+            : alerta.estado_alerta === 'advertencia'
+              ? 'bg-advertencia/15 text-advertencia'
+              : 'bg-primary/15 text-primary'
+        }`;
+      }
+      const v = document.getElementById('mon-led-verde');
+      const a = document.getElementById('mon-led-amarillo');
+      const r = document.getElementById('mon-led-rojo');
+      if (v) v.className = alerta.estado_alerta === 'normal' ? 'w-6 h-6 rounded-full bg-primary glow-primary' : 'w-6 h-6 rounded-full bg-slate-800 border border-slate-600';
+      if (a) a.className = alerta.estado_alerta === 'advertencia' ? 'w-6 h-6 rounded-full bg-advertencia glow-advertencia' : 'w-6 h-6 rounded-full bg-slate-800 border border-slate-600';
+      if (r) r.className = alerta.estado_alerta === 'critico' ? 'w-6 h-6 rounded-full bg-critico glow-critico' : 'w-6 h-6 rounded-full bg-slate-800 border border-slate-600';
+
+      setText('mon-buzzer-txt', alerta.buzzer_activo ? 'ACTIVO (sonando)' : 'Inactivo');
+      setText('mon-silencio-txt', alerta.buzzer_silenciado ? 'SILENCIADO (60 s)' : 'No');
+      setText('mon-alerta-desde', formatearFechaHoraLocal(alerta.desde));
+    } catch {
+      setText('mon-buzzer-txt', '—');
+      setText('mon-silencio-txt', '—');
+      setText('mon-alerta-desde', '—');
+    }
+
+    // Últimas mediciones crudas para trazas tipo osciloscopio y bitácora
+    try {
+      const ahora = new Date();
+      const desde = new Date(ahora.getTime() - 15 * 60 * 1000);
+      const res = await obtenerMediciones({
+        desde: desde.toISOString(),
+        hasta: ahora.toISOString(),
+        resolucion: 'cruda',
+        por_pagina: 30,
+        orden: 'desc',
+      });
+      renderizarTabla(res.datos);
+
+      const asc = [...res.datos].reverse();
+      const ptsT: PuntoXY[] = asc.map((x) => ({ x: new Date(x.recibida_en).getTime(), y: x.temperatura }));
+      const ptsP: PuntoXY[] = asc.map((x) => ({ x: new Date(x.recibida_en).getTime(), y: x.presion_hpa }));
+      const ptsL: PuntoXY[] = asc.map((x) => ({ x: new Date(x.recibida_en).getTime(), y: x.iluminacion }));
+
+      actualizarPuntosGrafico(grafDht, [ptsT]);
+      actualizarPuntosGrafico(grafBmp, [ptsP]);
+      actualizarPuntosGrafico(grafLdr, [ptsL]);
+
+      const presValidas = asc.map((x) => x.presion_hpa).filter((v): v is number => v !== null);
+      if (presValidas.length > 0) {
+        setText('mon-bmp-min', `${Math.min(...presValidas).toFixed(1)} hPa`);
+        setText('mon-bmp-max', `${Math.max(...presValidas).toFixed(1)} hPa`);
+      } else {
+        setText('mon-bmp-min', '—');
+        setText('mon-bmp-max', '—');
+      }
+    } catch {
+      renderizarTabla([]);
+    }
+  };
+
+  document.getElementById('btn-pausar-flujo')?.addEventListener('click', () => {
+    pausado = !pausado;
+    const icono = document.getElementById('icono-pausa');
+    const texto = document.getElementById('texto-pausa');
+    if (icono) {
+      icono.textContent = pausado ? 'play_circle' : 'pause_circle';
+      icono.className = `material-symbols-outlined text-[18px] ${pausado ? 'text-primary' : 'text-tertiary'}`;
+    }
+    if (texto) texto.textContent = pausado ? 'Reanudar sondeo' : 'Pausar sondeo';
+  });
+
+  document.getElementById('btn-recargar-monitoreo')?.addEventListener('click', () => {
+    const estabaPausado = pausado;
+    pausado = false;
+    void actualizarVista().finally(() => {
+      pausado = estabaPausado;
+    });
+  });
+
+  document.getElementById('btn-limpiar-bitacora')?.addEventListener('click', () => {
+    tbody.replaceChildren();
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 6;
+    td.className = 'py-6 text-center text-muted label-caps text-[10px]';
+    td.textContent = 'Vista limpiada • Esperando próximo ciclo de actualización (5 s)…';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+
+  const c = iniciarSondeo(actualizarVista, 5000);
+  window.addEventListener('beforeunload', () => c.detener());
+</script>

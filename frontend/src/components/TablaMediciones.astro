@@ -1,0 +1,61 @@
+---
+// Tabla paginada de mediciones históricas con estética de ledger técnico Stitch.
+---
+
+<section class="tarjeta-panel overflow-hidden">
+  <div class="px-5 py-4 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="p-1.5 rounded-lg bg-surface-container-high text-primary">
+        <span class="material-symbols-outlined text-[18px]">table_rows</span>
+      </div>
+      <div>
+        <h2 class="text-base font-bold text-on-surface">Bitácora de mediciones históricas</h2>
+        <p id="tabla-resumen" class="text-xs text-muted">Cargando registros…</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        id="btn-pag-anterior"
+        type="button"
+        disabled
+        class="px-3 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-surface-container text-on-surface hover:bg-surface-container-high hover:border-secondary/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      >
+        Anterior
+      </button>
+      <span id="tabla-pagina-actual" class="dato-mono text-xs text-on-surface-variant px-1">Página 1</span>
+      <button
+        id="btn-pag-siguiente"
+        type="button"
+        disabled
+        class="px-3 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-surface-container text-on-surface hover:bg-surface-container-high hover:border-secondary/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      >
+        Siguiente
+      </button>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto bg-surface-container-lowest">
+    <table class="w-full text-left border-collapse text-sm">
+      <thead class="bg-surface-container-high text-on-surface-variant label-caps text-[10px]">
+        <tr>
+          <th class="px-4 py-3">Fecha y hora</th>
+          <th class="px-4 py-3">Temp (°C)</th>
+          <th class="px-4 py-3">Humedad (% HR)</th>
+          <th class="px-4 py-3">Presión (hPa)</th>
+          <th class="px-4 py-3">Iluminación rel.</th>
+          <th class="px-4 py-3">Alerta</th>
+          <th class="px-4 py-3">Buzzer</th>
+          <th class="px-4 py-3">Silencio</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-mediciones-body" class="divide-y divide-surface-container-high/50">
+        <tr>
+          <td colspan="8" class="px-4 py-8 text-center text-sm text-muted">
+            Cargando mediciones…
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

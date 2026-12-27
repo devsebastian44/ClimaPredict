@@ -1,0 +1,106 @@
+---
+// Panel "Estado del Sistema IoT & Bus de Sensores" adaptado exactamente a los componentes reales de ClimaPredict.
+---
+
+<section class="tarjeta-panel p-5 flex flex-col justify-between gap-4" aria-labelledby="titulo-estado-estacion">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-primary text-[20px]">developer_board</span>
+      <h2 id="titulo-estado-estacion" class="text-lg font-bold text-on-surface">
+        Estado del Sistema IoT &amp; Bus de Sensores
+      </h2>
+    </div>
+    <span
+      id="badge-streaming-iot"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant label-caps text-[10px]"
+    >
+      <span class="relative flex h-2 w-2">
+        <span id="ping-streaming-iot" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+        <span id="dot-streaming-iot" class="relative inline-flex rounded-full h-2 w-2 bg-slate-500"></span>
+      </span>
+      <span id="txt-streaming-iot">COMPROBANDO</span>
+    </span>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <!-- MCU -->
+    <div class="bg-surface-container border border-white/[0.05] p-3 rounded-lg flex items-start gap-3">
+      <div class="p-2 rounded-lg bg-surface-container-high text-primary shrink-0">
+        <span class="material-symbols-outlined text-[18px]">memory</span>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <span class="text-xs font-semibold text-on-surface">Arduino UNO R3 (ATmega328P)</span>
+        <span id="bus-serial-txt" class="dato-mono text-xs text-on-surface-variant mt-0.5 truncate">
+          USB Serial • 115200 baud
+        </span>
+        <span id="bus-arduino-sub" class="label-caps text-[10px] text-muted mt-1">
+          Estado: comprobando…
+        </span>
+      </div>
+    </div>
+
+    <!-- DHT22 -->
+    <div class="bg-surface-container border border-white/[0.05] p-3 rounded-lg flex items-start gap-3">
+      <div class="p-2 rounded-lg bg-surface-container-high text-secondary shrink-0">
+        <span class="material-symbols-outlined text-[18px]">thermostat</span>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <span class="text-xs font-semibold text-on-surface">Sensor DHT22 (Digital)</span>
+        <span id="bus-dht-txt" class="dato-mono text-xs text-on-surface-variant mt-0.5 truncate">
+          Pin D2 • Temp / Humedad
+        </span>
+        <span id="bus-dht-sub" class="label-caps text-[10px] text-muted mt-1">
+          Payload: —
+        </span>
+      </div>
+    </div>
+
+    <!-- BMP180 -->
+    <div class="bg-surface-container border border-white/[0.05] p-3 rounded-lg flex items-start gap-3">
+      <div class="p-2 rounded-lg bg-surface-container-high text-secondary-fixed shrink-0">
+        <span class="material-symbols-outlined text-[18px]">speed</span>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <span class="text-xs font-semibold text-on-surface">Sensor BMP180 (I²C Bus)</span>
+        <span id="bus-bmp-txt" class="dato-mono text-xs text-on-surface-variant mt-0.5 truncate">
+          SDA A4 / SCL A5 • Dir. 0x77
+        </span>
+        <span id="bus-bmp-sub" class="label-caps text-[10px] text-muted mt-1">
+          Presión estación: —
+        </span>
+      </div>
+    </div>
+
+    <!-- Módulo LDR -->
+    <div class="bg-surface-container border border-white/[0.05] p-3 rounded-lg flex items-start gap-3">
+      <div class="p-2 rounded-lg bg-surface-container-high text-tertiary shrink-0">
+        <span class="material-symbols-outlined text-[18px]">light_mode</span>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <span class="text-xs font-semibold text-on-surface">Módulo LDR (Analógico)</span>
+        <span id="bus-ldr-txt" class="dato-mono text-xs text-on-surface-variant mt-0.5 truncate">
+          Pin A0 • ADC 10-bit (0–1023)
+        </span>
+        <span id="bus-ldr-sub" class="label-caps text-[10px] text-muted mt-1">
+          Lectura relativa (no lux)
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra resumen inferior -->
+  <div class="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
+    <div class="flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[16px] text-secondary">update</span>
+      <span class="dato-mono">Muestreo: <strong class="text-on-surface">5.0 s</strong></span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[16px] text-primary">network_check</span>
+      <span class="dato-mono">Descartados: <strong id="bus-descartados" class="text-on-surface">—</strong></span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[16px] text-secondary">database</span>
+      <span class="dato-mono">Pendientes MySQL: <strong id="bus-pendientes" class="text-on-surface">—</strong></span>
+    </div>
+  </div>
+</section>

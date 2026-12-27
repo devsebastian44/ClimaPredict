@@ -1,0 +1,326 @@
+---
+import Base from '../layouts/Base.astro';
+import Grafico from '../components/Grafico.astro';
+import TablaMediciones from '../components/TablaMediciones.astro';
+---
+
+<Base titulo="Historial de mediciones" paginaActiva="historial" breadcrumb="Historial de mediciones">
+  <section class="tarjeta-panel p-5">
+    <div class="flex items-center gap-2 mb-1">
+      <span class="label-caps text-[10px] text-secondary">Análisis histórico • MySQL 8</span>
+    </div>
+    <h1 class="text-2xl font-bold text-on-surface tracking-tight">Análisis e historial ambiental</h1>
+    <p class="text-sm text-muted mt-1">
+      Consulta rangos temporales, estadísticas resumidas, gráficos por variable y registros históricos.
+    </p>
+
+    <form id="form-filtros" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <label class="block text-xs text-on-surface-variant">
+        <span class="label-caps text-[10px]">Desde (hora local)</span>
+        <input
+          id="input-desde"
+          type="datetime-local"
+          required
+          class="mt-1.5 w-full rounded-lg border border-white/[0.08] bg-surface px-3 py-2 text-xs text-on-surface dato-mono focus:outline-none focus:border-secondary"
+        />
+      </label>
+
+      <label class="block text-xs text-on-surface-variant">
+        <span class="label-caps text-[10px]">Hasta (hora local)</span>
+        <input
+          id="input-hasta"
+          type="datetime-local"
+          required
+          class="mt-1.5 w-full rounded-lg border border-white/[0.08] bg-surface px-3 py-2 text-xs text-on-surface dato-mono focus:outline-none focus:border-secondary"
+        />
+      </label>
+
+      <label class="block text-xs text-on-surface-variant">
+        <span class="label-caps text-[10px]">Resolución</span>
+        <select
+          id="select-resolucion"
+          class="mt-1.5 w-full rounded-lg border border-white/[0.08] bg-surface px-3 py-2 text-xs text-on-surface focus:outline-none focus:border-secondary"
+        >
+          <option value="cruda">Cruda (cada 5 s, máx. 7 d)</option>
+          <option value="1m" selected>1 minuto (máx. 7 d)</option>
+          <option value="5m">5 minutos (máx. 31 d)</option>
+          <option value="1h">1 hora (máx. 366 d)</option>
+        </select>
+      </label>
+
+      <label class="block text-xs text-on-surface-variant">
+        <span class="label-caps text-[10px]">Orden de tabla</span>
+        <select
+          id="select-orden"
+          class="mt-1.5 w-full rounded-lg border border-white/[0.08] bg-surface px-3 py-2 text-xs text-on-surface focus:outline-none focus:border-secondary"
+        >
+          <option value="desc" selected>Más recientes primero</option>
+          <option value="asc">Más antiguos primero</option>
+        </select>
+      </label>
+
+      <button
+        type="submit"
+        class="w-full px-4 py-2 rounded-lg bg-primary hover:bg-primary-fixed text-on-primary font-semibold text-xs transition-colors cursor-pointer"
+      >
+        Consultar rango
+      </button>
+    </form>
+  </section>
+
+  <p id="error-filtros" role="alert" class="hidden text-sm text-error bg-critico/10 border border-critico/40 rounded-lg px-4 py-2.5"></p>
+
+  <section aria-labelledby="titulo-stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <h2 id="titulo-stats" class="sr-only">Estadísticas del rango</h2>
+    <div class="tarjeta-panel p-4">
+      <p class="label-caps text-[10px] text-on-surface-variant">Temperatura media (°C)</p>
+      <p id="stat-temp-media" class="dato-mono text-2xl font-bold text-primary mt-1.5">—</p>
+      <p id="stat-temp-rango" class="dato-mono text-xs text-muted mt-1">Mín: — · Máx: —</p>
+    </div>
+    <div class="tarjeta-panel p-4">
+      <p class="label-caps text-[10px] text-on-surface-variant">Humedad media (% HR)</p>
+      <p id="stat-hum-media" class="dato-mono text-2xl font-bold text-secondary mt-1.5">—</p>
+      <p id="stat-hum-rango" class="dato-mono text-xs text-muted mt-1">Mín: — · Máx: —</p>
+    </div>
+    <div class="tarjeta-panel p-4">
+      <p class="label-caps text-[10px] text-on-surface-variant">Presión media (hPa)</p>
+      <p id="stat-pres-media" class="dato-mono text-2xl font-bold text-secondary-fixed mt-1.5">—</p>
+      <p id="stat-pres-rango" class="dato-mono text-xs text-muted mt-1">Mín: — · Máx: —</p>
+    </div>
+    <div class="tarjeta-panel p-4">
+      <p class="label-caps text-[10px] text-on-surface-variant">Iluminación relativa (0–1023)</p>
+      <p id="stat-ilum-media" class="dato-mono text-2xl font-bold text-tertiary mt-1.5">—</p>
+      <p id="stat-ilum-rango" class="dato-mono text-xs text-muted mt-1">Mín: — · Máx: —</p>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <Grafico id="graf-hist-temp" titulo="Temperatura (°C)" colorPunto="bg-primary" />
+    <Grafico id="graf-hist-hum" titulo="Humedad relativa (% HR)" colorPunto="bg-secondary" />
+    <Grafico id="graf-hist-pres" titulo="Presión atmosférica (hPa)" colorPunto="bg-secondary-fixed" />
+    <Grafico
+      id="graf-hist-ilum"
+      titulo="Iluminación relativa (0–1023)"
+      subtitulo="Lectura analógica relativa, no lux"
+      colorPunto="bg-tertiary"
+    />
+  </div>
+
+  <TablaMediciones />
+</Base>
+
+<script>
+  import {
+    ErrorApi,
+    formatearFechaHoraLocal,
+    obtenerEstadisticas,
+    obtenerMediciones,
+  } from '../lib/api';
+  import { actualizarPuntosGrafico, crearGraficoSerie, type PuntoXY } from '../lib/graficos';
+  import type { RegistroMedicion, Resolucion } from '../lib/tipos';
+
+  const setText = (id: string, texto: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+  };
+
+  const aInputLocal = (fecha: Date): string => {
+    const ajuste = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
+    return ajuste.toISOString().slice(0, 16);
+  };
+
+  const inputDesde = document.getElementById('input-desde') as HTMLInputElement;
+  const inputHasta = document.getElementById('input-hasta') as HTMLInputElement;
+  const selectRes = document.getElementById('select-resolucion') as HTMLSelectElement;
+  const selectOrden = document.getElementById('select-orden') as HTMLSelectElement;
+  const errorEl = document.getElementById('error-filtros') as HTMLElement;
+  const tbody = document.getElementById('tabla-mediciones-body') as HTMLTableSectionElement;
+  const btnPrev = document.getElementById('btn-pag-anterior') as HTMLButtonElement;
+  const btnNext = document.getElementById('btn-pag-siguiente') as HTMLButtonElement;
+
+  const ahora = new Date();
+  inputHasta.value = aInputLocal(ahora);
+  inputDesde.value = aInputLocal(new Date(ahora.getTime() - 24 * 60 * 60 * 1000));
+
+  let paginaActual = 1;
+  const porPagina = 100;
+
+  const grafTemp = crearGraficoSerie(document.getElementById('graf-hist-temp') as HTMLCanvasElement, {
+    etiqueta: 'Temperatura',
+    unidad: '°C',
+    color: '#4be277',
+    puntos: [],
+    rellenar: true,
+  });
+  const grafHum = crearGraficoSerie(document.getElementById('graf-hist-hum') as HTMLCanvasElement, {
+    etiqueta: 'Humedad relativa',
+    unidad: '% HR',
+    color: '#7bd0ff',
+    puntos: [],
+    rellenar: true,
+  });
+  const grafPres = crearGraficoSerie(document.getElementById('graf-hist-pres') as HTMLCanvasElement, {
+    etiqueta: 'Presión atmosférica',
+    unidad: 'hPa',
+    color: '#c4e7ff',
+    puntos: [],
+  });
+  const grafIlum = crearGraficoSerie(document.getElementById('graf-hist-ilum') as HTMLCanvasElement, {
+    etiqueta: 'Iluminación relativa (0–1023)',
+    unidad: 'rel.',
+    color: '#ffba61',
+    puntos: [],
+  });
+
+  const renderizarTabla = (filas: RegistroMedicion[], total: number) => {
+    tbody.replaceChildren();
+    const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+    setText('tabla-pagina-actual', total === 0 ? 'Página 0 de 0' : `Página ${paginaActual} de ${totalPaginas}`);
+    btnPrev.disabled = total === 0 || paginaActual <= 1;
+    btnNext.disabled = total === 0 || paginaActual >= totalPaginas;
+
+    if (filas.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 8;
+      td.className = 'px-4 py-8 text-center text-sm text-muted';
+      td.textContent = 'No existen registros en el intervalo seleccionado.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    for (const r of filas) {
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-surface-container/60 transition-colors';
+
+      const celda = (texto: string, clase = 'px-4 py-2.5 dato-mono text-xs text-on-surface whitespace-nowrap') => {
+        const td = document.createElement('td');
+        td.className = clase;
+        td.textContent = texto;
+        return td;
+      };
+
+      tr.appendChild(celda(formatearFechaHoraLocal(r.recibida_en), 'px-4 py-2.5 dato-mono text-xs text-on-surface-variant whitespace-nowrap'));
+      tr.appendChild(celda(r.temperatura === null ? 'Sin lectura' : r.temperatura.toFixed(1), 'px-4 py-2.5 dato-mono text-xs text-primary whitespace-nowrap'));
+      tr.appendChild(celda(r.humedad === null ? 'Sin lectura' : r.humedad.toFixed(1), 'px-4 py-2.5 dato-mono text-xs text-secondary whitespace-nowrap'));
+      tr.appendChild(celda(r.presion_hpa === null ? 'Sin lectura' : r.presion_hpa.toFixed(1)));
+      tr.appendChild(celda(r.iluminacion === null ? 'Sin lectura' : String(r.iluminacion), 'px-4 py-2.5 dato-mono text-xs text-tertiary whitespace-nowrap'));
+
+      const tdAlerta = document.createElement('td');
+      tdAlerta.className = 'px-4 py-2.5 whitespace-nowrap';
+      const badge = document.createElement('span');
+      const colorAlerta =
+        r.estado_alerta === 'critico'
+          ? 'text-critico bg-critico/10'
+          : r.estado_alerta === 'advertencia'
+            ? 'text-advertencia bg-advertencia/10'
+            : 'text-primary bg-primary/10';
+      badge.className = `label-caps text-[10px] px-2 py-0.5 rounded ${colorAlerta}`;
+      badge.textContent = r.estado_alerta;
+      tdAlerta.appendChild(badge);
+      tr.appendChild(tdAlerta);
+
+      tr.appendChild(celda(r.buzzer_activo ? 'Sí' : 'No'));
+      tr.appendChild(celda(r.buzzer_silenciado ? 'Sí' : 'No'));
+      tbody.appendChild(tr);
+    }
+  };
+
+  const cargarHistorial = async () => {
+    errorEl.classList.add('hidden');
+    const desdeDate = new Date(inputDesde.value);
+    const hastaDate = new Date(inputHasta.value);
+    if (Number.isNaN(desdeDate.getTime()) || Number.isNaN(hastaDate.getTime())) {
+      errorEl.textContent = 'Seleccione fechas válidas para consultar.';
+      errorEl.classList.remove('hidden');
+      return;
+    }
+
+    const desdeIso = desdeDate.toISOString();
+    const hastaIso = hastaDate.toISOString();
+    const resolucion = selectRes.value as Resolucion;
+    const orden = selectOrden.value as 'asc' | 'desc';
+
+    try {
+      const [stats, med] = await Promise.all([
+        obtenerEstadisticas({ desde: desdeIso, hasta: hastaIso }),
+        obtenerMediciones({
+          desde: desdeIso,
+          hasta: hastaIso,
+          resolucion,
+          pagina: paginaActual,
+          por_pagina: porPagina,
+          orden,
+        }),
+      ]);
+
+      document.getElementById('aviso-backend')?.classList.add('hidden');
+
+      const v = stats.variables;
+      setText('stat-temp-media', v.temperatura.media === null ? '—' : `${v.temperatura.media.toFixed(1)} °C`);
+      setText('stat-temp-rango', `Mín: ${v.temperatura.min ?? '—'} · Máx: ${v.temperatura.max ?? '—'}`);
+      setText('stat-hum-media', v.humedad.media === null ? '—' : `${v.humedad.media.toFixed(1)} %`);
+      setText('stat-hum-rango', `Mín: ${v.humedad.min ?? '—'} · Máx: ${v.humedad.max ?? '—'}`);
+      setText('stat-pres-media', v.presion_hpa.media === null ? '—' : `${v.presion_hpa.media.toFixed(1)} hPa`);
+      setText('stat-pres-rango', `Mín: ${v.presion_hpa.min ?? '—'} · Máx: ${v.presion_hpa.max ?? '—'}`);
+      setText('stat-ilum-media', v.iluminacion.media === null ? '—' : String(v.iluminacion.media));
+      setText(
+        'stat-ilum-rango',
+        `Mín: ${v.iluminacion.min ?? '—'} · Máx: ${v.iluminacion.max ?? '—'} · Alertas N:${stats.alertas.normal}/A:${stats.alertas.advertencia}/C:${stats.alertas.critico}`,
+      );
+
+      const ordenGrafico = [...med.datos].sort(
+        (a, b) => new Date(a.recibida_en).getTime() - new Date(b.recibida_en).getTime(),
+      );
+      const ptsTemp: PuntoXY[] = ordenGrafico.map((r) => ({ x: new Date(r.recibida_en).getTime(), y: r.temperatura }));
+      const ptsHum: PuntoXY[] = ordenGrafico.map((r) => ({ x: new Date(r.recibida_en).getTime(), y: r.humedad }));
+      const ptsPres: PuntoXY[] = ordenGrafico.map((r) => ({ x: new Date(r.recibida_en).getTime(), y: r.presion_hpa }));
+      const ptsIlum: PuntoXY[] = ordenGrafico.map((r) => ({ x: new Date(r.recibida_en).getTime(), y: r.iluminacion }));
+
+      actualizarPuntosGrafico(grafTemp, [ptsTemp]);
+      actualizarPuntosGrafico(grafHum, [ptsHum]);
+      actualizarPuntosGrafico(grafPres, [ptsPres]);
+      actualizarPuntosGrafico(grafIlum, [ptsIlum]);
+
+      const vacio = med.datos.length === 0;
+      for (const id of ['graf-hist-temp', 'graf-hist-hum', 'graf-hist-pres', 'graf-hist-ilum']) {
+        document.getElementById(`${id}-vacio`)?.classList.toggle('hidden', !vacio);
+      }
+
+      const avisoPagina =
+        med.total > med.datos.length
+          ? ` Mostrando página ${med.pagina} (${med.datos.length} visibles; los gráficos reflejan esta página).`
+          : '';
+      setText('tabla-resumen', `${med.total} registro(s) en resolución ${med.resolucion}.${avisoPagina}`);
+      renderizarTabla(med.datos, med.total);
+    } catch (error) {
+      if (error instanceof ErrorApi && error.status === 0) {
+        document.getElementById('aviso-backend')?.classList.remove('hidden');
+      }
+      errorEl.textContent = error instanceof Error ? error.message : 'Error al consultar el historial.';
+      errorEl.classList.remove('hidden');
+      renderizarTabla([], 0);
+    }
+  };
+
+  document.getElementById('form-filtros')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    paginaActual = 1;
+    void cargarHistorial();
+  });
+
+  btnPrev.addEventListener('click', () => {
+    if (paginaActual > 1) {
+      paginaActual -= 1;
+      void cargarHistorial();
+    }
+  });
+
+  btnNext.addEventListener('click', () => {
+    paginaActual += 1;
+    void cargarHistorial();
+  });
+
+  void cargarHistorial();
+</script>

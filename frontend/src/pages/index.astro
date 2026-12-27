@@ -1,0 +1,609 @@
+---
+import Base from '../layouts/Base.astro';
+import TarjetaVariable from '../components/TarjetaVariable.astro';
+import EstadoEstacion from '../components/EstadoEstacion.astro';
+import IndicadorConexion from '../components/IndicadorConexion.astro';
+import Grafico from '../components/Grafico.astro';
+---
+
+<Base titulo="Overview" paginaActiva="inicio" breadcrumb="Overview">
+  <!-- Cabecera de comando estilo Stitch -->
+  <section class="tarjeta-panel p-4 lg:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+    <div class="flex flex-col gap-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="label-caps text-[10px] text-primary flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">sensors</span>
+          Telemetría ambiental en tiempo real
+        </span>
+        <span class="text-surface-variant text-xs">•</span>
+        <span class="label-caps text-[10px] text-on-surface-variant">Arduino UNO R3 · USB JSON</span>
+      </div>
+      <h1 class="text-2xl font-bold text-on-surface tracking-tight">
+        Panel de Control General (Overview)
+      </h1>
+      <p class="text-sm text-muted">
+        Supervisión ambiental continua de sensores <span class="text-primary font-medium">DHT22</span>,
+        <span class="text-secondary font-medium">BMP180</span> y
+        <span class="text-tertiary font-medium">LDR</span> con persistencia en MySQL 8.
+      </p>
+    </div>
+
+    <!-- Filtros temporales y acciones -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <div
+        id="tabs-rango"
+        class="inline-flex p-1 bg-surface-container rounded-lg border border-white/[0.05]"
+        role="group"
+        aria-label="Intervalo temporal de gráficos"
+      >
+        <button
+          data-rango="1h"
+          type="button"
+          class="btn-rango px-3 py-1.5 rounded text-xs font-semibold bg-primary text-on-primary transition-colors cursor-pointer"
+        >
+          Última hora
+        </button>
+        <button
+          data-rango="24h"
+          type="button"
+          class="btn-rango px-3 py-1.5 rounded text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        >
+          24 horas
+        </button>
+        <button
+          data-rango="7d"
+          type="button"
+          class="btn-rango px-3 py-1.5 rounded text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        >
+          7 días
+        </button>
+        <button
+          data-rango="30d"
+          type="button"
+          class="btn-rango px-3 py-1.5 rounded text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        >
+          30 días
+        </button>
+      </div>
+
+      <button
+        id="btn-sync-manual"
+        type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high border border-white/[0.06] text-on-surface text-xs font-medium transition-colors cursor-pointer"
+      >
+        <span id="icono-sync-manual" class="material-symbols-outlined text-[16px] text-primary">refresh</span>
+        <span id="ultima-actualizacion" class="dato-mono text-[11px]">Sync: —</span>
+      </button>
+
+      <button
+        id="btn-exportar-csv"
+        type="button"
+        disabled
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary-container hover:bg-secondary-container/90 disabled:opacity-40 disabled:cursor-not-allowed text-on-secondary-container font-semibold text-xs transition-colors cursor-pointer"
+      >
+        <span class="material-symbols-outlined text-[16px]">download</span>
+        <span>Exportar CSV</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 4 Tarjetas KPI con sparkline real -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <TarjetaVariable
+      idBase="temp"
+      titulo="Temperatura Actual"
+      unidad="°C"
+      subtitulo="DHT22 // Pin D2"
+      icono="device_thermostat"
+      color="primary"
+    />
+    <TarjetaVariable
+      idBase="hum"
+      titulo="Humedad Relativa"
+      unidad="% HR"
+      subtitulo="DHT22 // Pin D2"
+      icono="humidity_mid"
+      color="secondary"
+    />
+    <TarjetaVariable
+      idBase="pres"
+      titulo="Presión Barométrica"
+      unidad="hPa"
+      subtitulo="BMP180 (I²C: 0x77)"
+      icono="compress"
+      color="secondary-fixed"
+    />
+    <TarjetaVariable
+      idBase="ilum"
+      titulo="Iluminación Relativa"
+      unidad="(0–1023)"
+      subtitulo="LDR // Pin A0 (no lux)"
+      icono="light_mode"
+      color="tertiary"
+    />
+  </div>
+
+  <!-- Gráficos de series temporales 2x2 -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <Grafico
+      id="graf-inicio-temp"
+      titulo="Evolución de Temperatura (°C)"
+      subtitulo="Medición real DHT22"
+      colorPunto="bg-primary"
+      etiquetaDerecha="Rango activo"
+      idBadge="badge-graf-temp"
+    />
+    <Grafico
+      id="graf-inicio-hum"
+      titulo="Evolución de Humedad Relativa (% HR)"
+      subtitulo="Medición real DHT22"
+      colorPunto="bg-secondary"
+      idBadge="badge-graf-hum"
+    />
+    <Grafico
+      id="graf-inicio-pres"
+      titulo="Evolución de Presión Barométrica (hPa)"
+      subtitulo="A nivel de estación (sin reducir al nivel del mar)"
+      colorPunto="bg-secondary-fixed"
+      idBadge="badge-graf-pres"
+    />
+    <Grafico
+      id="graf-inicio-ilum"
+      titulo="Señal Módulo LDR (0–1023)"
+      subtitulo="Lectura analógica relativa, no lux calibrados"
+      colorPunto="bg-tertiary"
+      idBadge="badge-graf-ilum"
+    />
+  </div>
+
+  <!-- Fila inferior 7 / 5: Bus IoT + Última trama JSON y espejo de LEDs/Buzzer -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+    <div class="xl:col-span-7">
+      <EstadoEstacion />
+    </div>
+    <div class="xl:col-span-5">
+      <IndicadorConexion />
+    </div>
+  </div>
+</Base>
+
+<script>
+  import {
+    ErrorApi,
+    formatearFechaHoraLocal,
+    formatearHoraLocal,
+    obtenerEstadoAlerta,
+    obtenerEstadoSistema,
+    obtenerMedicionActual,
+    obtenerMediciones,
+    obtenerUrlBaseApi,
+  } from '../lib/api';
+  import { actualizarPuntosGrafico, crearGraficoSerie, type PuntoXY } from '../lib/graficos';
+  import { iniciarSondeo } from '../lib/sondeo';
+  import type { EstadoAlerta, RegistroMedicion, Resolucion } from '../lib/tipos';
+
+  type RangoKey = '1h' | '24h' | '7d' | '30d';
+
+  const CONFIG_RANGO: Record<RangoKey, { ms: number; resolucion: Resolucion; porPagina: number; etiqueta: string }> = {
+    '1h': { ms: 60 * 60 * 1000, resolucion: '1m', porPagina: 120, etiqueta: '1m' },
+    '24h': { ms: 24 * 60 * 60 * 1000, resolucion: '5m', porPagina: 300, etiqueta: '5m' },
+    '7d': { ms: 7 * 24 * 60 * 60 * 1000, resolucion: '1h', porPagina: 200, etiqueta: '1h' },
+    '30d': { ms: 30 * 24 * 60 * 60 * 1000, resolucion: '1h', porPagina: 750, etiqueta: '1h' },
+  };
+
+  let rangoActual: RangoKey = '1h';
+  let ultimasSeries: RegistroMedicion[] = [];
+
+  const setText = (id: string, texto: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+  };
+
+  const mostrarAvisoBackend = (visible: boolean, mensaje?: string) => {
+    const aviso = document.getElementById('aviso-backend');
+    const txt = document.getElementById('aviso-backend-texto');
+    if (aviso) aviso.classList.toggle('hidden', !visible);
+    if (txt && mensaje) txt.textContent = mensaje;
+  };
+
+  const actualizarSparkline = (idBase: string, valores: (number | null)[]) => {
+    const linea = document.getElementById(`spark-line-${idBase}`);
+    const punto = document.getElementById(`spark-dot-${idBase}`);
+    if (!linea || !punto) return;
+
+    const validos = valores.filter((v): v is number => v !== null && Number.isFinite(v));
+    if (validos.length < 2) {
+      linea.setAttribute('points', '');
+      punto.classList.add('hidden');
+      return;
+    }
+
+    const min = Math.min(...validos);
+    const max = Math.max(...validos);
+    const rango = max - min || 1;
+    const puntosStr: string[] = [];
+    let ultimoX = 120;
+    let ultimoY = 15;
+
+    validos.slice(-24).forEach((v, idx, arr) => {
+      const x = (idx / Math.max(1, arr.length - 1)) * 120;
+      const y = 26 - ((v - min) / rango) * 22;
+      puntosStr.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      ultimoX = x;
+      ultimoY = y;
+    });
+
+    linea.setAttribute('points', puntosStr.join(' '));
+    punto.setAttribute('cx', ultimoX.toFixed(1));
+    punto.setAttribute('cy', ultimoY.toFixed(1));
+    punto.classList.remove('hidden');
+  };
+
+  const actualizarTarjeta = (
+    idBase: string,
+    valor: number | null,
+    horaIso: string,
+    vigente: boolean,
+    decimales: number,
+  ) => {
+    const card = document.getElementById(`card-${idBase}`);
+    if (card) card.classList.toggle('dato-no-vigente', !vigente);
+    setText(`val-${idBase}`, valor === null ? 'Sin lectura' : valor.toFixed(decimales));
+    setText(`delta-${idBase}`, `Hora: ${formatearHoraLocal(horaIso)}`);
+    const vigEl = document.getElementById(`vigencia-${idBase}`);
+    if (vigEl) {
+      if (valor === null) {
+        vigEl.textContent = 'Sin lectura';
+        vigEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-advertencia/15 text-advertencia label-caps text-[10px]';
+      } else if (vigente) {
+        vigEl.textContent = 'Vigente';
+        vigEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary label-caps text-[10px]';
+      } else {
+        vigEl.textContent = 'No vigente';
+        vigEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-advertencia/15 text-advertencia label-caps text-[10px]';
+      }
+    }
+  };
+
+  const marcarSinDatos = (motivo: string) => {
+    for (const idBase of ['temp', 'hum', 'pres', 'ilum']) {
+      document.getElementById(`card-${idBase}`)?.classList.add('dato-no-vigente');
+      setText(`val-${idBase}`, 'Sin lectura');
+      const vigEl = document.getElementById(`vigencia-${idBase}`);
+      if (vigEl) {
+        vigEl.textContent = motivo;
+        vigEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant label-caps text-[10px]';
+      }
+    }
+  };
+
+  const actualizarLeds = (estado: EstadoAlerta | null) => {
+    const ledVerde = document.getElementById('led-verde');
+    const ledAmarillo = document.getElementById('led-amarillo');
+    const ledRojo = document.getElementById('led-rojo');
+    if (ledVerde) {
+      ledVerde.className =
+        estado === 'normal'
+          ? 'w-2.5 h-2.5 rounded-full bg-primary glow-primary'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-600';
+    }
+    if (ledAmarillo) {
+      ledAmarillo.className =
+        estado === 'advertencia'
+          ? 'w-2.5 h-2.5 rounded-full bg-advertencia glow-advertencia'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-600';
+    }
+    if (ledRojo) {
+      ledRojo.className =
+        estado === 'critico'
+          ? 'w-2.5 h-2.5 rounded-full bg-critico glow-critico'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-600';
+    }
+
+    const badge = document.getElementById('badge-alerta-general');
+    const punto = document.getElementById('punto-alerta-general');
+    const texto = document.getElementById('texto-alerta-general');
+    if (!badge || !punto || !texto) return;
+
+    if (estado === 'normal') {
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary label-caps text-[10px]';
+      punto.className = 'w-2 h-2 rounded-full bg-primary';
+      texto.textContent = 'NORMAL (D4)';
+    } else if (estado === 'advertencia') {
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-advertencia/15 text-advertencia label-caps text-[10px]';
+      punto.className = 'w-2 h-2 rounded-full bg-advertencia';
+      texto.textContent = 'ADVERTENCIA (D5)';
+    } else if (estado === 'critico') {
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-critico/15 text-critico label-caps text-[10px]';
+      punto.className = 'w-2 h-2 rounded-full bg-critico';
+      texto.textContent = 'CRÍTICO (D6)';
+    } else {
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant label-caps text-[10px]';
+      punto.className = 'w-2 h-2 rounded-full bg-slate-500';
+      texto.textContent = 'SIN DATOS';
+    }
+  };
+
+  // Inicializar gráficos con la paleta exacta de Stitch
+  const grafTemp = crearGraficoSerie(document.getElementById('graf-inicio-temp') as HTMLCanvasElement, {
+    etiqueta: 'Temperatura',
+    unidad: '°C',
+    color: '#4be277',
+    puntos: [],
+    rellenar: true,
+  });
+  const grafHum = crearGraficoSerie(document.getElementById('graf-inicio-hum') as HTMLCanvasElement, {
+    etiqueta: 'Humedad relativa',
+    unidad: '% HR',
+    color: '#7bd0ff',
+    puntos: [],
+    rellenar: true,
+  });
+  const grafPres = crearGraficoSerie(document.getElementById('graf-inicio-pres') as HTMLCanvasElement, {
+    etiqueta: 'Presión atmosférica',
+    unidad: 'hPa',
+    color: '#c4e7ff',
+    puntos: [],
+  });
+  const grafIlum = crearGraficoSerie(document.getElementById('graf-inicio-ilum') as HTMLCanvasElement, {
+    etiqueta: 'Iluminación relativa (0–1023)',
+    unidad: 'rel.',
+    color: '#ffba61',
+    puntos: [],
+  });
+
+  const alternarVacio = (id: string, vacio: boolean, mensaje?: string) => {
+    const el = document.getElementById(`${id}-vacio`);
+    if (!el) return;
+    el.classList.toggle('hidden', !vacio);
+    if (mensaje) el.textContent = mensaje;
+  };
+
+  const sondearTiempoReal = async () => {
+    setText('ultima-actualizacion', `Sync: ${new Date().toLocaleTimeString('es-EC', { hour12: false })}`);
+
+    try {
+      const sis = await obtenerEstadoSistema();
+      mostrarAvisoBackend(false);
+
+      const dbOk = sis.base_datos === 'conectada';
+      const serialOk = sis.serial.estado === 'conectado';
+      const ardOk = sis.arduino.estado === 'en_linea';
+
+      const connBackend = document.getElementById('conn-backend-txt');
+      if (connBackend) {
+        connBackend.textContent = 'EN LÍNEA (200 OK)';
+        connBackend.className = 'dato-mono text-primary font-semibold';
+      }
+      const connDb = document.getElementById('conn-db-txt');
+      if (connDb) {
+        connDb.textContent = dbOk ? 'CONECTADA' : 'DESCONECTADA';
+        connDb.className = `dato-mono font-semibold ${dbOk ? 'text-primary' : 'text-critico'}`;
+      }
+
+      setText(
+        'bus-serial-txt',
+        serialOk
+          ? `USB Serial / ${sis.serial.puerto ?? 'puerto'} (115200 baud)`
+          : 'Puerto serial desconectado',
+      );
+      setText(
+        'bus-arduino-sub',
+        ardOk ? 'Estado: en línea (<= 15 s)' : 'Estado: sin datos recientes',
+      );
+      setText('terminal-puerto', `SERIAL ${sis.serial.puerto ?? 'SIN PUERTO'} · 115200 BAUD`);
+      setText('bus-descartados', String(sis.mensajes_descartados));
+      setText('bus-pendientes', String(sis.pendientes_guardar));
+
+      const badgeStream = document.getElementById('badge-streaming-iot');
+      const dotStream = document.getElementById('dot-streaming-iot');
+      const pingStream = document.getElementById('ping-streaming-iot');
+      if (badgeStream && dotStream && pingStream) {
+        badgeStream.className = ardOk
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary label-caps text-[10px]'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-advertencia/10 text-advertencia label-caps text-[10px]';
+        dotStream.className = `relative inline-flex rounded-full h-2 w-2 ${ardOk ? 'bg-primary' : 'bg-advertencia'}`;
+        pingStream.classList.toggle('hidden', !ardOk);
+        setText('txt-streaming-iot', ardOk ? 'STREAMING ACTIVO' : 'ESPERANDO DATOS');
+      }
+    } catch {
+      mostrarAvisoBackend(
+        true,
+        `No se puede conectar con la API REST local (${obtenerUrlBaseApi()}). Los valores mostrados pueden estar desactualizados.`,
+      );
+      const connBackend = document.getElementById('conn-backend-txt');
+      if (connBackend) {
+        connBackend.textContent = 'INACCESIBLE';
+        connBackend.className = 'dato-mono text-critico font-semibold';
+      }
+      const connDb = document.getElementById('conn-db-txt');
+      if (connDb) {
+        connDb.textContent = 'DESCONOCIDA';
+        connDb.className = 'dato-mono text-on-surface-variant font-semibold';
+      }
+      for (const idBase of ['temp', 'hum', 'pres', 'ilum']) {
+        document.getElementById(`card-${idBase}`)?.classList.add('dato-no-vigente');
+      }
+      return;
+    }
+
+    try {
+      const m = await obtenerMedicionActual();
+      actualizarTarjeta('temp', m.temperatura, m.recibida_en, m.vigente, 1);
+      actualizarTarjeta('hum', m.humedad, m.recibida_en, m.vigente, 1);
+      actualizarTarjeta('pres', m.presion_hpa, m.recibida_en, m.vigente, 1);
+      actualizarTarjeta('ilum', m.iluminacion, m.recibida_en, m.vigente, 0);
+
+      setText('badge-graf-temp', m.temperatura === null ? 'Sin lectura' : `${m.temperatura.toFixed(1)} °C`);
+      setText('badge-graf-hum', m.humedad === null ? 'Sin lectura' : `${m.humedad.toFixed(1)} %`);
+      setText('badge-graf-pres', m.presion_hpa === null ? 'Sin lectura' : `${m.presion_hpa.toFixed(1)} hPa`);
+      setText('badge-graf-ilum', m.iluminacion === null ? 'Sin lectura' : `${m.iluminacion} / 1023`);
+
+      setText(
+        'bus-dht-sub',
+        `Payload: ${m.temperatura === null ? 'null' : `${m.temperatura.toFixed(1)}°C`} • ${m.humedad === null ? 'null' : `${m.humedad.toFixed(1)}% HR`}`,
+      );
+      setText(
+        'bus-bmp-sub',
+        `Presión estación: ${m.presion_hpa === null ? 'null' : `${m.presion_hpa.toFixed(1)} hPa`}`,
+      );
+      setText(
+        'bus-ldr-sub',
+        `ADC relativo: ${m.iluminacion === null ? 'null' : `${m.iluminacion} / 1023`} (no lux)`,
+      );
+
+      // Reconstruir línea JSON fiel al protocolo docs/05 (sin campos extra ni datos inventados)
+      const trama = JSON.stringify({
+        temperatura: m.temperatura,
+        humedad: m.humedad,
+        presion_hpa: m.presion_hpa,
+        iluminacion: m.iluminacion,
+        estado_alerta: m.estado_alerta,
+        buzzer_activo: m.buzzer_activo,
+        buzzer_silenciado: m.buzzer_silenciado,
+      });
+      setText('terminal-json', trama);
+      setText('terminal-hora', formatearHoraLocal(m.recibida_en));
+    } catch (error) {
+      const esDbCaida = error instanceof ErrorApi && error.status === 503;
+      marcarSinDatos(esDbCaida ? 'DB caída' : 'Sin datos');
+      setText(
+        'terminal-json',
+        esDbCaida
+          ? 'Base de datos MySQL no disponible (HTTP 503).'
+          : 'Aún no se reciben mediciones válidas de la estación.',
+      );
+    }
+
+    try {
+      const alerta = await obtenerEstadoAlerta();
+      actualizarLeds(alerta.estado_alerta);
+      setText('estado-buzzer', alerta.buzzer_activo ? 'ACTIVO' : 'INACTIVO');
+      setText('estado-silencio', alerta.buzzer_silenciado ? 'SÍ' : 'NO');
+      setText('alerta-desde', formatearFechaHoraLocal(alerta.desde));
+    } catch (error) {
+      const esDbCaida = error instanceof ErrorApi && error.status === 503;
+      actualizarLeds(null);
+      setText('estado-buzzer', esDbCaida ? 'ERR' : '—');
+      setText('estado-silencio', esDbCaida ? 'ERR' : '—');
+      setText('alerta-desde', '—');
+    }
+  };
+
+  const sondearGraficos = async () => {
+    const cfg = CONFIG_RANGO[rangoActual];
+    const btnCsv = document.getElementById('btn-exportar-csv') as HTMLButtonElement | null;
+    try {
+      const ahora = new Date();
+      const desde = new Date(ahora.getTime() - cfg.ms);
+      const res = await obtenerMediciones({
+        desde: desde.toISOString(),
+        hasta: ahora.toISOString(),
+        resolucion: cfg.resolucion,
+        por_pagina: cfg.porPagina,
+        orden: 'asc',
+      });
+
+      ultimasSeries = res.datos;
+      if (btnCsv) btnCsv.disabled = res.datos.length === 0;
+
+      const ptsTemp: PuntoXY[] = [];
+      const ptsHum: PuntoXY[] = [];
+      const ptsPres: PuntoXY[] = [];
+      const ptsIlum: PuntoXY[] = [];
+
+      for (const r of res.datos) {
+        const x = new Date(r.recibida_en).getTime();
+        ptsTemp.push({ x, y: r.temperatura });
+        ptsHum.push({ x, y: r.humedad });
+        ptsPres.push({ x, y: r.presion_hpa });
+        ptsIlum.push({ x, y: r.iluminacion });
+      }
+
+      actualizarPuntosGrafico(grafTemp, [ptsTemp]);
+      actualizarPuntosGrafico(grafHum, [ptsHum]);
+      actualizarPuntosGrafico(grafPres, [ptsPres]);
+      actualizarPuntosGrafico(grafIlum, [ptsIlum]);
+
+      actualizarSparkline('temp', res.datos.map((r) => r.temperatura));
+      actualizarSparkline('hum', res.datos.map((r) => r.humedad));
+      actualizarSparkline('pres', res.datos.map((r) => r.presion_hpa));
+      actualizarSparkline('ilum', res.datos.map((r) => r.iluminacion));
+
+      const sinDatos = res.datos.length === 0;
+      const msg = `Sin mediciones registradas en el rango seleccionado (resolución ${cfg.etiqueta}).`;
+      alternarVacio('graf-inicio-temp', sinDatos, msg);
+      alternarVacio('graf-inicio-hum', sinDatos, msg);
+      alternarVacio('graf-inicio-pres', sinDatos, msg);
+      alternarVacio('graf-inicio-ilum', sinDatos, msg);
+    } catch {
+      ultimasSeries = [];
+      if (btnCsv) btnCsv.disabled = true;
+      const msg = 'No se pudieron cargar las series históricas desde la API.';
+      alternarVacio('graf-inicio-temp', true, msg);
+      alternarVacio('graf-inicio-hum', true, msg);
+      alternarVacio('graf-inicio-pres', true, msg);
+      alternarVacio('graf-inicio-ilum', true, msg);
+    }
+  };
+
+  // Tabs de rango temporal
+  const botonesRango = document.querySelectorAll<HTMLButtonElement>('.btn-rango');
+  botonesRango.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nuevo = btn.dataset.rango as RangoKey | undefined;
+      if (!nuevo || nuevo === rangoActual) return;
+      rangoActual = nuevo;
+      botonesRango.forEach((b) => {
+        const activo = b.dataset.rango === rangoActual;
+        b.className = activo
+          ? 'btn-rango px-3 py-1.5 rounded text-xs font-semibold bg-primary text-on-primary transition-colors cursor-pointer'
+          : 'btn-rango px-3 py-1.5 rounded text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer';
+      });
+      void sondearGraficos();
+    });
+  });
+
+  // Botón de sincronización manual
+  document.getElementById('btn-sync-manual')?.addEventListener('click', async () => {
+    const icono = document.getElementById('icono-sync-manual');
+    icono?.classList.add('animate-spin');
+    try {
+      await Promise.all([sondearTiempoReal(), sondearGraficos()]);
+    } finally {
+      window.setTimeout(() => icono?.classList.remove('animate-spin'), 300);
+    }
+  });
+
+  // Exportar CSV real de los registros visibles
+  document.getElementById('btn-exportar-csv')?.addEventListener('click', () => {
+    if (ultimasSeries.length === 0) return;
+    const cabecera = 'recibida_en_utc,temperatura_c,humedad_hr,presion_hpa,iluminacion_rel,estado_alerta,buzzer_activo,buzzer_silenciado';
+    const filas = ultimasSeries.map((r) =>
+      [
+        r.recibida_en,
+        r.temperatura ?? '',
+        r.humedad ?? '',
+        r.presion_hpa ?? '',
+        r.iluminacion ?? '',
+        r.estado_alerta,
+        r.buzzer_activo,
+        r.buzzer_silenciado,
+      ].join(','),
+    );
+    const blob = new Blob([[cabecera, ...filas].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `climapredict_${rangoActual}_${new Date().toISOString().slice(0, 10)}.csv`;
+    enlace.click();
+    URL.revokeObjectURL(url);
+  });
+
+  const c1 = iniciarSondeo(sondearTiempoReal, 5000);
+  const c2 = iniciarSondeo(sondearGraficos, 60000);
+  window.addEventListener('beforeunload', () => {
+    c1.detener();
+    c2.detener();
+  });
+</script>

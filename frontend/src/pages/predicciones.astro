@@ -1,0 +1,262 @@
+---
+import Base from '../layouts/Base.astro';
+import TarjetaPrediccion from '../components/TarjetaPrediccion.astro';
+import Grafico from '../components/Grafico.astro';
+---
+
+<Base titulo="Predicciones ML" paginaActiva="predicciones" breadcrumb="Predicciones ML">
+  <section class="tarjeta-panel p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <span class="label-caps text-[10px] text-primary flex items-center gap-1">
+        <span class="material-symbols-outlined text-[14px]">psychology</span>
+        Scikit-learn • Estrategia directa por horizonte
+      </span>
+      <h1 class="text-2xl font-bold text-on-surface tracking-tight mt-0.5">
+        Predicciones de temperatura (ML)
+      </h1>
+      <p class="text-sm text-muted mt-1">
+        Modelos independientes a 15, 30 y 60 minutos comparados obligatoriamente contra persistencia.
+      </p>
+    </div>
+    <span class="label-caps text-[10px] px-3 py-1.5 rounded-full bg-surface-container border border-white/[0.06] text-on-surface-variant self-start sm:self-auto">
+      Actualización cada 60 s
+    </span>
+  </section>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <TarjetaPrediccion horizonte={15} />
+    <TarjetaPrediccion horizonte={30} />
+    <TarjetaPrediccion horizonte={60} />
+  </div>
+
+  <section class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold text-on-surface">Temperatura real contra predicha</h2>
+        <p class="text-xs text-muted">
+          Línea continua cian: medición real. Línea discontinua verde: predicción ML.
+        </p>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-on-surface-variant">
+        <span class="label-caps text-[10px]">Horizonte</span>
+        <select
+          id="select-horizonte"
+          class="rounded-lg border border-white/[0.08] bg-surface-container-low px-3 py-1.5 text-xs text-on-surface dato-mono focus:outline-none focus:border-secondary"
+        >
+          <option value="15" selected>+15 min</option>
+          <option value="30">+30 min</option>
+          <option value="60">+60 min</option>
+        </select>
+      </label>
+    </div>
+
+    <Grafico
+      id="graf-comparacion-ml"
+      titulo="Comparación real vs predicho (últimas 24 h)"
+      colorPunto="bg-primary"
+      etiquetaTipo="Real vs predicción"
+    />
+  </section>
+
+  <section class="tarjeta-panel overflow-hidden">
+    <div class="px-5 py-4 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="p-1.5 rounded-lg bg-surface-container-high text-secondary">
+          <span class="material-symbols-outlined text-[18px]">analytics</span>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-on-surface">Métricas de evaluación (MAE y RMSE)</h2>
+          <p class="text-xs text-muted">
+            Las métricas provienen únicamente de entrenamientos ejecutados sobre datos reales.
+          </p>
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+        <input id="chk-solo-activos" type="checkbox" checked class="accent-primary" />
+        Mostrar solo modelos activos
+      </label>
+    </div>
+
+    <div class="overflow-x-auto bg-surface-container-lowest">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead class="bg-surface-container-high text-on-surface-variant label-caps text-[10px]">
+          <tr>
+            <th class="px-4 py-3">Horizonte</th>
+            <th class="px-4 py-3">Algoritmo</th>
+            <th class="px-4 py-3">Variables</th>
+            <th class="px-4 py-3">MAE val (°C)</th>
+            <th class="px-4 py-3">RMSE val (°C)</th>
+            <th class="px-4 py-3">MAE prueba (°C)</th>
+            <th class="px-4 py-3">RMSE prueba (°C)</th>
+            <th class="px-4 py-3">Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-metricas-body" class="divide-y divide-surface-container-high/50">
+          <tr>
+            <td colspan="8" class="px-4 py-8 text-center text-sm text-muted">
+              Cargando métricas de modelos…
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import {
+    ErrorApi,
+    formatearFechaHoraLocal,
+    obtenerHistorialPredicciones,
+    obtenerMetricasModelos,
+    obtenerPredicciones,
+  } from '../lib/api';
+  import { actualizarPuntosGrafico, crearGraficoComparacion, type PuntoXY } from '../lib/graficos';
+  import { iniciarSondeo } from '../lib/sondeo';
+  import type { HorizonteMin, MetricaModelo } from '../lib/tipos';
+
+  const setText = (id: string, texto: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+  };
+
+  const MOTIVOS_TEXTO: Record<string, string> = {
+    sin_modelo: 'Sin modelo entrenado aún. Ejecute python -m machine_learning.entrenar con datos reales.',
+    historial_insuficiente: 'Historial insuficiente (se requieren al menos 30 min continuos).',
+    desactualizada: 'Predicción desactualizada (origen con más de 3 minutos).',
+  };
+
+  const selectHorizonte = document.getElementById('select-horizonte') as HTMLSelectElement;
+  const chkSoloActivos = document.getElementById('chk-solo-activos') as HTMLInputElement;
+  const tbodyMetricas = document.getElementById('tabla-metricas-body') as HTMLTableSectionElement;
+
+  const grafComp = crearGraficoComparacion(
+    document.getElementById('graf-comparacion-ml') as HTMLCanvasElement,
+    [],
+    [],
+  );
+
+  const renderizarMetricas = (modelos: MetricaModelo[]) => {
+    tbodyMetricas.replaceChildren();
+    if (modelos.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 8;
+      td.className = 'px-4 py-8 text-center text-sm text-muted';
+      td.textContent = 'Aún no hay modelos entrenados ni registrados en MySQL.';
+      tr.appendChild(td);
+      tbodyMetricas.appendChild(tr);
+      return;
+    }
+
+    for (const m of modelos) {
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-surface-container/60 transition-colors';
+
+      const celda = (texto: string, clase = 'px-4 py-2.5 dato-mono text-xs text-on-surface whitespace-nowrap') => {
+        const td = document.createElement('td');
+        td.className = clase;
+        td.textContent = texto;
+        return td;
+      };
+
+      tr.appendChild(celda(`+${m.horizonte_min} min`, 'px-4 py-2.5 dato-mono text-xs text-secondary whitespace-nowrap'));
+      tr.appendChild(celda(m.algoritmo, 'px-4 py-2.5 text-xs font-medium text-on-surface whitespace-nowrap'));
+      tr.appendChild(celda(m.conjunto_variables));
+      tr.appendChild(celda(m.mae_validacion.toFixed(4)));
+      tr.appendChild(celda(m.rmse_validacion.toFixed(4)));
+      tr.appendChild(celda(m.mae_prueba === null ? '—' : m.mae_prueba.toFixed(4)));
+      tr.appendChild(celda(m.rmse_prueba === null ? '—' : m.rmse_prueba.toFixed(4)));
+
+      const tdEstado = document.createElement('td');
+      tdEstado.className = 'px-4 py-2.5 whitespace-nowrap';
+      const badge = document.createElement('span');
+      badge.className = `label-caps text-[10px] px-2 py-0.5 rounded ${
+        m.activo ? 'bg-primary/15 text-primary' : 'bg-surface-container-high text-on-surface-variant'
+      }`;
+      badge.textContent = m.activo ? 'Activo' : 'Candidato';
+      tdEstado.appendChild(badge);
+      tr.appendChild(tdEstado);
+
+      tbodyMetricas.appendChild(tr);
+    }
+  };
+
+  const cargarPrediccionesYMetricas = async () => {
+    try {
+      const res = await obtenerPredicciones();
+      document.getElementById('aviso-backend')?.classList.add('hidden');
+
+      for (const item of res.datos) {
+        const h = item.horizonte_min;
+        const unidadEl = document.getElementById(`pred-unidad-${h}`);
+        if (item.disponible) {
+          setText(`pred-val-${h}`, item.temperatura_predicha.toFixed(1));
+          if (unidadEl) unidadEl.classList.remove('hidden');
+          setText(`pred-objetivo-${h}`, `Objetivo: ${formatearFechaHoraLocal(item.objetivo)}`);
+          setText(`pred-modelo-${h}`, `Modelo #${item.modelo.id}: ${item.modelo.algoritmo}`);
+        } else {
+          setText(`pred-val-${h}`, 'No disponible');
+          if (unidadEl) unidadEl.classList.add('hidden');
+          setText(`pred-objetivo-${h}`, MOTIVOS_TEXTO[item.motivo] ?? item.motivo);
+          setText(`pred-modelo-${h}`, 'Modelo: —');
+        }
+      }
+    } catch (error) {
+      const sinConexion = !(error instanceof ErrorApi) || error.status === 0;
+      const esDbCaida = error instanceof ErrorApi && error.status === 503;
+      document.getElementById('aviso-backend')?.classList.toggle('hidden', !sinConexion);
+      for (const h of [15, 30, 60] as const) {
+        const unidadEl = document.getElementById(`pred-unidad-${h}`);
+        if (unidadEl) unidadEl.classList.add('hidden');
+        setText(`pred-val-${h}`, esDbCaida ? 'DB no disponible' : 'Sin conexión');
+        setText(
+          `pred-objetivo-${h}`,
+          esDbCaida
+            ? 'La base de datos MySQL no está disponible en este momento.'
+            : 'No se pudo consultar la API REST.',
+        );
+        setText(`pred-modelo-${h}`, 'Modelo: —');
+      }
+      renderizarMetricas([]);
+      return;
+    }
+
+    try {
+      const horizonte = Number(selectHorizonte.value) as HorizonteMin;
+      const hist = await obtenerHistorialPredicciones({ horizonte });
+      const ptsReal: PuntoXY[] = hist.datos.map((p) => ({
+        x: new Date(p.objetivo).getTime(),
+        y: p.real,
+      }));
+      const ptsPred: PuntoXY[] = hist.datos.map((p) => ({
+        x: new Date(p.objetivo).getTime(),
+        y: p.predicha,
+      }));
+      actualizarPuntosGrafico(grafComp, [ptsReal, ptsPred]);
+      document.getElementById('graf-comparacion-ml-vacio')?.classList.toggle('hidden', hist.datos.length > 0);
+    } catch {
+      document.getElementById('graf-comparacion-ml-vacio')?.classList.remove('hidden');
+    }
+
+    try {
+      const met = await obtenerMetricasModelos(chkSoloActivos.checked);
+      renderizarMetricas(met.datos);
+    } catch {
+      renderizarMetricas([]);
+    }
+  };
+
+  selectHorizonte.addEventListener('change', () => {
+    void cargarPrediccionesYMetricas();
+  });
+
+  chkSoloActivos.addEventListener('change', () => {
+    void cargarPrediccionesYMetricas();
+  });
+
+  const control = iniciarSondeo(cargarPrediccionesYMetricas, 60000);
+  window.addEventListener('beforeunload', () => control.detener());
+</script>
