@@ -1,0 +1,17 @@
+-- =============================================================================
+-- ClimaPredict - Creación de usuario de mínimo privilegio para la aplicación
+-- Ejecutar como administrador en MySQL Server 8 después de schema.sql.
+-- Reemplazar CAMBIAR_POR_CONTRASENA_SEGURA por una contraseña robusta y
+-- configurar la misma en el archivo `.env` (variable DB_PASSWORD).
+-- =============================================================================
+
+CREATE USER IF NOT EXISTS 'climapredict'@'localhost'
+  IDENTIFIED BY 'CAMBIAR_POR_CONTRASENA_SEGURA';
+
+CREATE USER IF NOT EXISTS 'climapredict'@'127.0.0.1'
+  IDENTIFIED BY 'CAMBIAR_POR_CONTRASENA_SEGURA';
+
+GRANT SELECT, INSERT, UPDATE ON climapredict.* TO 'climapredict'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON climapredict.* TO 'climapredict'@'127.0.0.1';
+
+FLUSH PRIVILEGES;
