@@ -153,6 +153,12 @@ Instale las librerías indicadas en `firmware/libraries.txt`, abra `firmware/cli
 | Buzzer activo | D7 |
 | Pulsador (a GND) | D8 |
 
+#### Esquema en simulador
+
+![Simulador del circuito ClimaPredict con Arduino UNO R3, DHT22, BMP180, LDR, LEDs, buzzer y pulsador](img/simulador_circuito.png)
+
+> Diagrama de referencia en simulador. En montaje físico real, comprobar previamente las verificaciones eléctricas `P1`–`P4` (en particular niveles lógicos 3,3 V / 5 V del BMP180 y pull-up del DHT22) descritas en [`docs/03_ARQUITECTURA_HARDWARE.md`](docs/03_ARQUITECTURA_HARDWARE.md).
+
 ## ▶️ Usage
 
 ### Iniciar el sistema
@@ -224,6 +230,7 @@ ClimaPredict/
 ├── docs/                  # Documentación técnica
 ├── firmware/climapredict/ # Sketch, sensores, alertas, actuadores y protocolo
 ├── frontend/src/          # Páginas, componentes y cliente de la API
+├── img/                   # Imagen del circuito en simulador
 ├── machine_learning/
 │   ├── climapredict_ml/   # Datos, características, modelos y evaluación
 │   └── entrenar.py        # Entrenamiento manual
