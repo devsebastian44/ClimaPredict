@@ -1,0 +1,39 @@
+name: Reporte de error
+description: Informa un problema reproducible en firmware, backend, ML, base de datos o dashboard.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo afectado
+      options:
+        - firmware
+        - backend
+        - database
+        - machine_learning
+        - frontend
+        - scripts / tests / docs
+    validations:
+      required: true
+
+  - type: input
+    id: entorno
+    attributes:
+      label: Sistema operativo y versiones
+      placeholder: "Ej. Ubuntu 24.04 / Windows 11, Python 3.12, Node 22.23.4"
+    validations:
+      required: true
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción del problema y pasos para reproducir
+      placeholder: Describe qué esperabas, qué ocurrió y los pasos exactos.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o error (sin contraseñas ni .env)
+      render: shell

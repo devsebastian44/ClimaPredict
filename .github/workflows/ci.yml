@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-lint-and-tests:
+    name: Backend & ML (Python)
+    runs-on: ubuntu-latest
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_NAME: climapredict
+      DB_USER: climapredict
+      DB_PASSWORD: ""
+      SERIAL_PORT: auto
+      SERIAL_BAUDRATE: "115200"
+      FRONTEND_ORIGIN: http://127.0.0.1:4321
+      ZONA_HORARIA: America/Guayaquil
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias de desarrollo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Ejecutar linter (ruff)
+        run: python -m ruff check backend machine_learning scripts tests
+
+      - name: Verificar sintaxis Python
+        run: python -m compileall -q backend machine_learning scripts tests
+
+      - name: Ejecutar pruebas unitarias e integración (sin credenciales)
+        run: python -m pytest -v
+
+      - name: Validar protocolo JSON serial sin hardware
+        run: python scripts/probar_sin_hardware.py
+
+  firmware-unit-tests:
+    name: Firmware lógica pura (C++17)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Compilar y ejecutar pruebas de alertas y buzzer (U-01 a U-11)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ifirmware/climapredict \
+            tests/firmware/test_alertas.cpp \
+            firmware/climapredict/alertas.cpp \
+            -o /tmp/test_alertas
+          /tmp/test_alertas
+
+  frontend-check-and-build:
+    name: Frontend (Astro & TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      PUBLIC_API_URL: http://127.0.0.1:8000/api/v1
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          check-latest: true
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Auditar vulnerabilidades npm
+        run: npm audit --audit-level=moderate
+
+      - name: Comprobar tipos (astro check) y compilar
+        run: npm run build
+
+  repo-hygiene:
+    name: Seguridad e higiene del repositorio
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar que no se versionen archivos .env ni artefactos sensibles
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|\.joblib$|\.log$|node_modules/'; then
+            echo "ERROR: Se detectaron archivos sensibles o generados versionados en Git."
+            exit 1
+          fi
+          echo "OK: Sin archivos .env, .joblib, .log ni node_modules versionados."

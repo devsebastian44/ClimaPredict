@@ -1,0 +1,19 @@
+name: Solicitud de mejora
+description: Propón una mejora o nueva funcionalidad respetando el alcance de ClimaPredict.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema o necesidad
+      placeholder: ¿Qué problema resuelve esta propuesta?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solucion
+    attributes:
+      label: Solución propuesta
+      placeholder: Describe la propuesta y si afecta pines, protocolo JSON, MySQL o API REST.
+    validations:
+      required: true
